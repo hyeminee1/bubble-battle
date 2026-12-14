@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width,initial-scale=1,maximum-scale=1">
+
+<title>👻 버블 배틀</title>
+
+<style>
+:root {
+  --ink:#505575;
+  --blue:#8ac9f5;
+  --pink:#f6a9c5;
+  --purple:#b7a6ee;
+}
+
+* { box-sizing:border-box; }
+
+body {
+  margin:0;
+  font-family:Arial,sans-serif;
+  color:var(--ink);
+  background:linear-gradient(135deg,#fceaf4,#e7f5ff,#e8f9ef);
+}
+
+button,input,select { font:inherit; }
+button { cursor:pointer; }
+button:focus-visible,input:focus-visible,select:focus-visible {
+  outline:3px solid #6155ba;
+  outline-offset:2px;
+}
+
+[hidden] { display:none!important; }
+
+.screen { display:none; }
+.screen.active { display:block; }
+
+/* 시작 화면 */
+
+#setup {
+  max-width:760px;
+  margin:auto;
+  padding:18px;
+}
+
+.title {
+  text-align:center;
+  color:#817ac4;
+  font-size:clamp(32px,6vw,52px);
+}
+
+.subtitle { text-align:center; }
+
+.card {
+  background:#ffffffee;
+  border-radius:22px;
+  padding:20px;
+  margin:14px 0;
+  box-shadow:0 8px 22px #7777aa20;
+}
+
+.card h2 { font-size:19px; }
+
+.mode-row {
+  display:flex;
+  gap:10px;
+}
+
+.mode-btn {
+  flex:1;
+  padding:15px;
+  border:2px solid #e4e1f6;
+  border-radius:14px;
+  background:#f8f7ff;
+  color:#555577;
+}
+
+.mode-btn.selected {
+  background:#e8e3ff;
+  border-color:#9c91df;
+}
+
+select {
+  width:100%;
+  padding:12px;
+  border:2px solid #ddd8f5;
+  border-radius:12px;
+  background:white;
+}
+
+.characters {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+
+.character {
+  text-align:center;
+  background:#f8f8ff;
+  padding:14px;
+  border-radius:18px;
+}
+
+.character canvas {
+  width:100px;
+  height:100px;
+}
+
+.palette {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px;
+  margin:12px 0;
+}
+
+.swatch {
+  width:33px;
+  height:33px;
+  border:3px solid white;
+  border-radius:50%;
+}
+
+.swatch.selected {
+  outline:3px solid #7775aa;
+}
+
+.color-label {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:8px;
+  font-size:13px;
+}
+
+.primary {
+  width:100%;
+  padding:16px;
+  border:0;
+  border-radius:17px;
+  background:linear-gradient(110deg,#a296ed,#76bbed);
+  color:white;
+  font-size:21px;
+  font-weight:bold;
+}
+
+/* 게임 화면 */
+
+#gameScreen {
+  display:none;
+  height:100dvh;
+  padding:6px;
+  gap:5px;
+  flex-direction:column;
+  overflow:hidden;
+}
+
+#gameScreen.active { display:flex; }
+
+.game-header {
+  background:#ffffffed;
+  padding:7px 10px;
+  border-radius:12px;
+  text-align:center;
+  flex-shrink:0;
+}
+
+.game-header h1 {
+  font-size:19px;
+  margin:2px;
+  color:#817ac4;
+}
+
+.game-header p {
+  margin:3px;
+  font-size:12px;
+}
+
+.stats {
+  display:flex;
+  justify-content:space-between;
+  gap:5px;
+  flex-shrink:0;
+}
+
+.stat {
+  background:white;
+  border-radius:10px;
+  padding:7px;
+  font-size:12px;
+  font-weight:bold;
+}
+
+#timer {
+  font-size:18px;
+  color:#817ac4;
+}
+
+.game-area {
+  flex:1;
+  min-height:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.game-wrap {
+  position:relative;
+  aspect-ratio:15/13;
+  overflow:hidden;
+  border:4px solid white;
+  border-radius:14px;
+  background:#e5f6dc;
+}
+
+#game {
+  display:block;
+  width:100%;
+  height:100%;
+}
+
+/* 모바일 터치 조작 */
+
+.touch-controls {
+  display:none;
+  flex-shrink:0;
+  gap:8px;
+  justify-content:space-around;
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+
+.touch-player {
+  flex:1;
+  min-width:0;
+  max-width:220px;
+  padding:7px;
+  background:#ffffffdb;
+  border-radius:15px;
+  text-align:center;
+}
+
+.touch-player h3 {
+  margin:0 0 5px;
+  font-size:12px;
+}
+
+.pad {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:4px;
+}
+
+.touch-btn {
+  min-height:39px;
+  border:0;
+  border-radius:10px;
+  background:#c7dcfa;
+  color:#334a70;
+  font-weight:bold;
+  font-size:18px;
+  touch-action:none;
+}
+
+.touch-btn.pressed {
+  background:#8caeea;
+  transform:scale(.95);
+}
+
+.bomb-btn {
+  width:100%;
+  margin-top:5px;
+  padding:10px 3px;
+  border:0;
+  border-radius:12px;
+  background:#f5bfd5;
+  color:#6d3852;
+  font-weight:bold;
+  touch-action:none;
+}
+
+.game-footer {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  gap:10px;
+  flex-shrink:0;
+}
+
+.back-btn {
+  padding:7px 12px;
+  border:0;
+  border-radius:10px;
+  background:white;
+  color:#7774b9;
+}
+
+/* 결과 화면 */
+
+.overlay {
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:14px;
+  background:rgba(25,30,55,.72);
+  opacity:0;
+  visibility:hidden;
+  transition:opacity .5s,visibility .5s;
+}
+
+.overlay.show {
+  opacity:1;
+  visibility:visible;
+}
+
+.result-title {
+  margin:0;
+  width:100%;
+  padding:0 8px;
+  text-align:center;
+  font-size:clamp(40px,11vw,120px);
+  font-weight:900;
+  line-height:1.1;
+  opacity:0;
+  transform:scale(.4);
+}
+
+.result-title.long {
+  font-size:clamp(22px,5.5vw,65px);
+}
+
+.overlay.show .result-title {
+  animation:pop .8s forwards,glow 1.5s .8s infinite alternate;
+}
+
+@keyframes pop {
+  65% { opacity:1;transform:scale(1.1); }
+  100% { opacity:1;transform:scale(1); }
+}
+
+@keyframes glow {
+  from { text-shadow:0 0 6px currentColor; }
+  to { text-shadow:0 0 30px currentColor; }
+}
+
+.result-buttons {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px;
+}
+
+.result-buttons button {
+  padding:10px 15px;
+  border:0;
+  border-radius:12px;
+  background:white;
+  color:#6660a8;
+  font-weight:bold;
+}
+
+/* 터치 가능한 기기 */
+
+@media (pointer:coarse) {
+  .touch-controls { display:flex; }
+
+  .game-header h1 { font-size:16px; }
+  .game-header p { font-size:10px; }
+
+  .stat { font-size:10px;padding:5px; }
+}
+
+/* 작은 화면 */
+
+@media(max-width:520px) {
+  .characters { grid-template-columns:1fr; }
+  .card { padding:14px; }
+  .touch-btn { min-height:35px; }
+  .game-header p { line-height:1.3; }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {
+    animation-duration:.01ms!important;
+    transition-duration:.01ms!important;
+  }
+  .overlay.show .result-title {
+    opacity:1;
+    transform:none;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- 시작 화면 -->
+
+<section id="setup" class="screen active">
+
+<h1 class="title">👻 버블 배틀</h1>
+<p class="subtitle">몽글몽글 유령들의 물풍선 대결!</p>
+
+<div class="card">
+  <h2>🎮 게임 모드</h2>
+
+  <div class="mode-row">
+    <button id="single" class="mode-btn selected">
+      👻 1인용
+    </button>
+
+    <button id="double" class="mode-btn">
+      👻👻 2인용
+    </button>
+  </div>
+</div>
+
+<div class="card" id="difficultyCard">
+  <h2>🤖 AI 난이도</h2>
+
+  <select id="difficulty">
+    <option value="easy">🌱 쉬움</option>
+    <option value="normal" selected>🌼 보통</option>
+    <option value="hard">🔥 어려움</option>
+  </select>
+</div>
+
+<div class="card">
+  <h2>🎨 캐릭터 색상 선택</h2>
+
+  <div class="characters">
+
+    <div class="character">
+      <h3>플레이어 1</h3>
+      <canvas id="preview1" width="110" height="110"></canvas>
+      <div class="palette" id="palette1"></div>
+      <label class="color-label">
+        직접 선택
+        <input type="color" id="color1" value="#8ac9f5">
+      </label>
+    </div>
+
+    <div class="character">
+      <h3 id="player2Title">컴퓨터 AI</h3>
+      <canvas id="preview2" width="110" height="110"></canvas>
+      <div class="palette" id="palette2"></div>
+      <label class="color-label">
+        직접 선택
+        <input type="color" id="color2" value="#f6a9c5">
+      </label>
+    </div>
+
+  </div>
+</div>
+
+<button id="start" class="primary">
+  ✨ 게임 시작!
+</button>
+
+</section>
+
+<!-- 게임 화면 -->
+
+<section id="gameScreen" class="screen">
+
+<div class="game-header">
+  <h1>👻 버블 배틀</h1>
+  <p>💧 물풍선으로 상대를 공격하세요! 물방울에 갇힌 뒤 2초가 지나면 탈락합니다.</p>
+  <p id="controls"></p>
+  <p>⚡ 속도 · 💧 물풍선 개수 · 🔥 공격 범위</p>
+</div>
+
+<div class="stats">
+  <div class="stat" id="p1info"></div>
+  <div class="stat" id="timer">03:00</div>
+  <div class="stat" id="p2info"></div>
+</div>
+
+<div class="game-area" id="gameArea">
+  <div class="game-wrap" id="gameWrap">
+
+    <canvas id="game" width="750" height="650"></canvas>
+
+    <div class="overlay" id="resultOverlay">
+      <h2 class="result-title" id="resultText"></h2>
+
+      <div class="result-buttons">
+        <button id="restart">🔄 다시 시작</button>
+        <button id="resultMenu">🎨 캐릭터 선택</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- 모바일 조작 -->
+
+<div class="touch-controls" id="touchControls">
+
+  <div class="touch-player">
+    <h3 id="touchTitle1">👻 PLAYER 1</h3>
+
+    <div class="pad">
+      <span></span>
+      <button class="touch-btn" data-player="0" data-dir="up">▲</button>
+      <span></span>
+
+      <button class="touch-btn" data-player="0" data-dir="left">◀</button>
+      <button class="touch-btn" data-player="0" data-dir="down">▼</button>
+      <button class="touch-btn" data-player="0" data-dir="right">▶</button>
+    </div>
+
+    <button class="bomb-btn" data-bomb="0">
+      💧 물풍선
+    </button>
+  </div>
+
+  <div class="touch-player" id="touchPlayer2">
+    <h3>👻 PLAYER 2</h3>
+
+    <div class="pad">
+      <span></span>
+      <button class="touch-btn" data-player="1" data-dir="up">▲</button>
+      <span></span>
+
+      <button class="touch-btn" data-player="1" data-dir="left">◀</button>
+      <button class="touch-btn" data-player="1" data-dir="down">▼</button>
+      <button class="touch-btn" data-player="1" data-dir="right">▶</button>
+    </div>
+
+    <button class="bomb-btn" data-bomb="1">
+      💧 물풍선
+    </button>
+  </div>
+
+</div>
+
+<div class="game-footer">
+  <span id="status" aria-live="polite">게임 진행 중!</span>
+  <button class="back-btn" id="backMenu">← 캐릭터 선택</button>
+</div>
+
+</section>
+
+<script>
+(() => {
+"use strict";
+
+const $ = id => document.getElementById(id);
+const canvas = $("game");
+const ctx = canvas.getContext("2d");
+
+const CELL=50,COLS=15,ROWS=13;
+const DIRS=[[0,-1],[0,1],[-1,0],[1,0]];
+const PALETTE=[
+  "#8ac9f5","#f6a9c5","#c7b6f3","#a7e4cf",
+  "#ffc5a1","#f4db86","#b7c5ee","#f0b9df"
+];
+
+let mode=1;
+let colors=["#8ac9f5","#f6a9c5"];
+let map=[],players=[],bombs=[],flames=[],items=[];
+let running=false,remaining=180,lastTime=0,raf=null,time=0;
+
+const keys=new Set();
+const touchDirections=[new Map(),new Map()];
+
+const inside=(x,y)=>x>=0&&y>=0&&x<COLS&&y<ROWS;
+const pos=(x,y)=>`${x},${y}`;
+const random=n=>Math.floor(Math.random()*n);
+const dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+
+function ghost(c,x,y,size,color,t=0){
+  c.save();
+  c.translate(x,y+Math.sin(t*4)*1.5);
+  c.scale(size/40,size/40);
+
+  c.shadowColor="#7788aa55";
+  c.shadowBlur=7;
+  c.shadowOffsetY=3;
+  c.fillStyle=color;
+
+  c.beginPath();
+  c.moveTo(-17,15);
+  c.lineTo(-17,-2);
+  c.bezierCurveTo(-17,-25,17,-25,17,-2);
+  c.lineTo(17,15);
+  c.quadraticCurveTo(12,21,7,15);
+  c.quadraticCurveTo(1,21,-5,15);
+  c.quadraticCurveTo(-12,21,-17,15);
+  c.fill();
+
+  c.shadowBlur=0;
+  c.shadowOffsetY=0;
+
+  c.fillStyle="white";
+  c.beginPath();
+  c.ellipse(-7,-5,5,6,0,0,Math.PI*2);
+  c.ellipse(7,-5,5,6,0,0,Math.PI*2);
+  c.fill();
+
+  c.fillStyle="#45445d";
+  c.beginPath();
+  c.arc(-6,-4,2.5,0,Math.PI*2);
+  c.arc(8,-4,2.5,0,Math.PI*2);
+  c.fill();
+
+  c.fillStyle="#f28eaa99";
+  c.beginPath();
+  c.ellipse(-12,5,4,2,0,0,Math.PI*2);
+  c.ellipse(12,5,4,2,0,0,Math.PI*2);
+  c.fill();
+
+  c.strokeStyle="#57526c";
+  c.lineWidth=1.5;
+  c.beginPath();
+  c.arc(1,4,3,0,Math.PI);
+  c.stroke();
+
+  c.restore();
+}
+
+function preview(i){
+  const c=$("preview"+(i+1));
+  const p=c.getContext("2d");
+  p.clearRect(0,0,110,110);
+  ghost(p,55,57,75,colors[i]);
+}
+
+function selectColor(i,color){
+  colors[i]=color;
+  $("color"+(i+1)).value=color;
+  document.querySelectorAll(`#palette${i+1} button`)
+    .forEach(b=>b.classList.toggle("selected",b.dataset.color===color));
+  preview(i);
+}
+
+PALETTE.forEach(color=>{
+  [0,1].forEach(i=>{
+    const b=document.createElement("button");
+    b.type="button";
+    b.className="swatch";
+    b.style.background=color;
+    b.dataset.color=color;
+    b.setAttribute("aria-label",`색상 ${color}`);
+    b.addEventListener("click",()=>selectColor(i,color));
+    $("palette"+(i+1)).appendChild(b);
+  });
+});
+
+[0,1].forEach(i=>{
+  $("color"+(i+1)).addEventListener("input",e=>selectColor(i,e.target.value));
+  selectColor(i,colors[i]);
+});
+
+function setMode(v){
+  mode=v;
+  $("single").classList.toggle("selected",mode===1);
+  $("double").classList.toggle("selected",mode===2);
+  $("difficultyCard").hidden=mode===2;
+  $("player2Title").textContent=mode===1?"컴퓨터 AI":"플레이어 2";
+}
+
+function createPlayer(x,y,color,name){
+  return {
+    x,y,color,name,alive:true,trapped:false,trapTime:0,
+    speed:1,power:2,maxBombs:1,activeBombs:0,
+    moveCooldown:0,aiCooldown:0,aiPath:[]
+  };
+}
+
+function makeMap(){
+  map=Array.from({length:ROWS},(_,y)=>
+    Array.from({length:COLS},(_,x)=>{
+      if(x===0||y===0||x===COLS-1||y===ROWS-1)return 1;
+      if(x%2===0&&y%2===0)return 1;
+      return Math.random()<.38?2:0;
+    })
+  );
+  [[1,1],[2,1],[1,2],[13,11],[12,11],[13,10]]
+    .forEach(([x,y])=>map[y][x]=0);
+}
+
+function clearInputs(){
+  keys.clear();
+  touchDirections.forEach(m=>m.clear());
+  document.querySelectorAll(".touch-btn.pressed")
+    .forEach(b=>b.classList.remove("pressed"));
+}
+
+function stopGame(){
+  running=false;
+  clearInputs();
+  if(raf!==null)cancelAnimationFrame(raf);
+  raf=null;
+}
+
+function resizeGame(){
+  const area=$("gameArea"),wrap=$("gameWrap");
+  const w=area.clientWidth,h=area.clientHeight;
+  if(!w||!h)return;
+  const border=8;
+  const scale=Math.max(.01,Math.min(
+    (w-border)/750,(h-border)/650
+  ));
+  wrap.style.width=`${750*scale+border}px`;
+  wrap.style.height=`${650*scale+border}px`;
+}
+
+window.addEventListener("resize",resizeGame);
+if(window.ResizeObserver){
+  new ResizeObserver(resizeGame).observe($("gameArea"));
+}
+
+function startGame(){
+  stopGame();
+  makeMap();
+  players=[
+    createPlayer(1,1,colors[0],"플레이어 1"),
+    createPlayer(13,11,colors[1],mode===1?"컴퓨터 AI":"플레이어 2")
+  ];
+  bombs=[];flames=[];items=[];
+  remaining=180;time=0;
+
+  $("resultOverlay").classList.remove("show");
+  $("resultText").textContent="";
+  $("setup").classList.remove("active");
+  $("gameScreen").classList.add("active");
+
+  $("touchPlayer2").hidden=mode===1;
+  $("controls").textContent=mode===1
+    ?"PC: 방향키 이동 / Space 물풍선 | 모바일: 터치 조작"
+    :"PC P1: T G F H / 왼쪽 Shift | P2: 방향키 / 오른쪽 Shift 또는 Enter | 모바일: 양쪽 터치 조작";
+
+  $("status").textContent="게임 진행 중!";
+  resizeGame();
+  updateUI();
+  draw();
+  running=true;
+  lastTime=performance.now();
+  raf=requestAnimationFrame(loop);
+}
+
+function backToMenu(){
+  stopGame();
+  $("resultOverlay").classList.remove("show");
+  $("gameScreen").classList.remove("active");
+  $("setup").classList.add("active");
+}
+
+function blocked(x,y,p){
+  if(!inside(x,y)||map[y][x]!==0)return true;
+  return bombs.some(b=>b.x===x&&b.y===y&&
+    !(p.x===x&&p.y===y&&b.passable.has(p)));
+}
+
+function collectItem(p){
+  const i=items.findIndex(a=>a.x===p.x&&a.y===p.y);
+  if(i<0)return;
+  const item=items.splice(i,1)[0];
+  if(item.type===0)p.speed=Math.min(2.5,p.speed+.25);
+  if(item.type===1)p.maxBombs=Math.min(6,p.maxBombs+1);
+  if(item.type===2)p.power=Math.min(8,p.power+1);
+}
+
+function movePlayer(p,dx,dy){
+  if(!p.alive||p.trapped||p.moveCooldown>0)return;
+  const x=p.x+dx,y=p.y+dy;
+  if(blocked(x,y,p))return;
+  p.x=x;p.y=y;
+  p.moveCooldown=Math.max(.065,.18/p.speed);
+  collectItem(p);
+}
+
+function placeBomb(p){
+  if(!running||!p||!p.alive||p.trapped||
+     p.activeBombs>=p.maxBombs)return false;
+  if(bombs.some(b=>b.x===p.x&&b.y===p.y))return false;
+
+  bombs.push({
+    x:p.x,y:p.y,owner:p,power:p.power,
+    timer:3,passable:new Set([p])
+  });
+  p.activeBombs++;
+  return true;
+}
+
+function trapPlayer(p){
+  if(p.alive&&!p.trapped){
+    p.trapped=true;
+    p.trapTime=2;
+  }
+}
+
+function blastCells(b){
+  const cells=[[b.x,b.y]];
+  for(const [dx,dy] of DIRS){
+    for(let d=1;d<=b.power;d++){
+      const x=b.x+dx*d,y=b.y+dy*d;
+      if(!inside(x,y)||map[y][x]===1)break;
+      cells.push([x,y]);
+      if(map[y][x]===2)break;
+    }
+  }
+  return cells;
+}
+
+function explode(b){
+  const index=bombs.indexOf(b);
+  if(index<0)return;
+  bombs.splice(index,1);
+  b.owner.activeBombs=Math.max(0,b.owner.activeBombs-1);
+
+  const cells=blastCells(b);
+  cells.forEach(([x,y])=>{
+    flames.push({x,y,timer:.55});
+    players.forEach(p=>{
+      if(p.alive&&p.x===x&&p.y===y)trapPlayer(p);
+    });
+  });
+
+  const chain=bombs.filter(other=>
+    cells.some(([x,y])=>other.x===x&&other.y===y));
+
+  cells.forEach(([x,y])=>{
+    if(map[y][x]===2){
+      map[y][x]=0;
+      if(Math.random()<.38)
+        items.push({x,y,type:random(3)});
+    }
+  });
+  chain.forEach(explode);
+}
+
+/* PC 및 모바일 이동 통합 */
+
+const MOVES={
+  up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]
+};
+
+function activeDirection(index){
+  const touch=touchDirections[index];
+  if(touch.size)return [...touch.values()].at(-1);
+
+  const codes=index===0
+    ? mode===1
+      ? [["ArrowUp","up"],["ArrowDown","down"],
+         ["ArrowLeft","left"],["ArrowRight","right"]]
+      : [["KeyT","up"],["KeyG","down"],
+         ["KeyF","left"],["KeyH","right"]]
+    : [["ArrowUp","up"],["ArrowDown","down"],
+       ["ArrowLeft","left"],["ArrowRight","right"]];
+
+  for(const [code,dir] of codes){
+    if(keys.has(code))return dir;
+  }
+  return null;
+}
+
+function handleMovement(dt){
+  players.forEach(p=>p.moveCooldown=Math.max(0,p.moveCooldown-dt));
+
+  const count=mode===1?1:2;
+  for(let i=0;i<count;i++){
+    const dir=activeDirection(i);
+    if(dir){
+      const [dx,dy]=MOVES[dir];
+      movePlayer(players[i],dx,dy);
+    }
+  }
+}
+
+/* AI 경로 탐색 */
+
+function findPath(start,goal,allowBoxes=false,danger=new Set()){
+  const open=[{
+    x:start.x,y:start.y,g:0,
+    f:dist(start,goal),parent:null
+  }];
+  const best=new Map([[pos(start.x,start.y),0]]);
+  const closed=new Set();
+
+  while(open.length){
+    open.sort((a,b)=>a.f-b.f);
+    const cur=open.shift();
+    const ck=pos(cur.x,cur.y);
+    if(closed.has(ck))continue;
+    closed.add(ck);
+
+    if(cur.x===goal.x&&cur.y===goal.y){
+      const path=[];
+      let n=cur;
+      while(n.parent){
+        path.unshift({x:n.x,y:n.y});
+        n=n.parent;
+      }
+      return path;
+    }
+
+    for(const [dx,dy] of DIRS){
+      const x=cur.x+dx,y=cur.y+dy,k=pos(x,y);
+      if(!inside(x,y)||map[y][x]===1||closed.has(k))continue;
+      if(map[y][x]===2&&!allowBoxes)continue;
+      if(bombs.some(b=>b.x===x&&b.y===y))continue;
+
+      const g=cur.g+(map[y][x]===2?7:1)+(danger.has(k)?15:0);
+      if(g>=(best.get(k)??Infinity))continue;
+      best.set(k,g);
+      open.push({
+        x,y,g,f:g+dist({x,y},goal),parent:cur
+      });
+    }
+  }
+  return null;
+}
+
+function dangerCells(extra=null){
+  const danger=new Set();
+  const all=extra?[...bombs,extra]:bombs;
+  all.forEach(b=>blastCells(b).forEach(([x,y])=>danger.add(pos(x,y))));
+  flames.forEach(f=>danger.add(pos(f.x,f.y)));
+  return danger;
+}
+
+function findEscape(ai,extra=null){
+  const danger=dangerCells(extra);
+  const queue=[{x:ai.x,y:ai.y,path:[]}];
+  const seen=new Set([pos(ai.x,ai.y)]);
+
+  while(queue.length){
+    const cur=queue.shift();
+    if(cur.path.length&&!danger.has(pos(cur.x,cur.y)))
+      return cur.path;
+    if(cur.path.length>=7)continue;
+
+    for(const [dx,dy] of DIRS){
+      const x=cur.x+dx,y=cur.y+dy,k=pos(x,y);
+      if(seen.has(k)||!inside(x,y)||map[y][x]!==0)continue;
+      if(bombs.some(b=>b.x===x&&b.y===y))continue;
+      seen.add(k);
+      queue.push({x,y,path:[...cur.path,{x,y}]});
+    }
+  }
+  return null;
+}
+
+function aiStep(ai,target){
+  if(!target)return;
+  ai.moveCooldown=0;
+  movePlayer(ai,target.x-ai.x,target.y-ai.y);
+}
+
+function attackPosition(ai,human,danger){
+  const candidates=[];
+  for(let y=1;y<ROWS-1;y++){
+    for(let x=1;x<COLS-1;x++){
+      if(map[y][x]!==0||danger.has(pos(x,y)))continue;
+      if(bombs.some(b=>b.x===x&&b.y===y))continue;
+
+      const hit=blastCells({x,y,power:ai.power})
+        .some(([bx,by])=>bx===human.x&&by===human.y);
+      if(!hit)continue;
+
+      const path=findPath(ai,{x,y},false,danger);
+      if(path)candidates.push({path,score:path.length});
+    }
+  }
+  candidates.sort((a,b)=>a.score-b.score);
+  return candidates[0]||null;
+}
+
+function handleAI(dt){
+  if(mode!==1)return;
+  const ai=players[1],human=players[0];
+  if(!ai.alive||ai.trapped)return;
+
+  ai.aiCooldown-=dt;
+  if(ai.aiCooldown>0)return;
+
+  const level=$("difficulty").value;
+  ai.aiCooldown={easy:.55,normal:.28,hard:.13}[level];
+  const danger=dangerCells();
+
+  if(ai.aiPath.length){
+    const next=ai.aiPath[0];
+    if(!blocked(next.x,next.y,ai)){
+      ai.aiPath.shift();
+      aiStep(ai,next);
+      return;
+    }
+    ai.aiPath=[];
+  }
+
+  if(danger.has(pos(ai.x,ai.y))){
+    const escape=findEscape(ai);
+    if(escape&&escape.length){
+      aiStep(ai,escape[0]);
+      return;
+    }
+  }
+
+  if(level==="easy"){
+    const safe=DIRS.map(([dx,dy])=>({
+      x:ai.x+dx,y:ai.y+dy
+    })).filter(o=>!blocked(o.x,o.y,ai)&&
+      !danger.has(pos(o.x,o.y)));
+
+    if(safe.length)aiStep(ai,safe[random(safe.length)]);
+
+    if(Math.random()<.13&&findEscape(ai,{
+      x:ai.x,y:ai.y,power:ai.power
+    }))placeBomb(ai);
+    return;
+  }
+
+  if(level==="hard"){
+    const attack=attackPosition(ai,human,danger);
+    if(attack){
+      if(attack.path.length){
+        aiStep(ai,attack.path[0]);
+      }else{
+        const escape=findEscape(ai,{
+          x:ai.x,y:ai.y,power:ai.power
+        });
+        if(escape&&escape.length&&placeBomb(ai))
+          ai.aiPath=escape;
+      }
+      return;
+    }
+  }
+
+  const path=findPath(ai,human,false,danger);
+  if(path&&path.length){
+    aiStep(ai,path[0]);
+    return;
+  }
+
+  const boxPath=findPath(ai,human,true,danger);
+  if(boxPath&&boxPath.length){
+    const next=boxPath[0];
+    if(map[next.y][next.x]===2){
+      const escape=findEscape(ai,{
+        x:ai.x,y:ai.y,power:ai.power
+      });
+      if(escape&&escape.length&&placeBomb(ai))
+        ai.aiPath=escape;
+    }else{
+      aiStep(ai,next);
+    }
+  }
+}
+
+function update(dt){
+  remaining=Math.max(0,remaining-dt);
+  handleMovement(dt);
+  handleAI(dt);
+
+  bombs.forEach(b=>{
+    for(const p of [...b.passable]){
+      if(p.x!==b.x||p.y!==b.y)b.passable.delete(p);
+    }
+    b.timer-=dt;
+  });
+
+  bombs.filter(b=>b.timer<=0).forEach(explode);
+
+  flames.forEach(f=>{
+    f.timer-=dt;
+    players.forEach(p=>{
+      if(p.alive&&p.x===f.x&&p.y===f.y)trapPlayer(p);
+    });
+  });
+  flames=flames.filter(f=>f.timer>0);
+
+  players.forEach(p=>{
+    if(p.alive&&p.trapped){
+      p.trapTime-=dt;
+      if(p.trapTime<=0){
+        p.alive=false;
+        p.trapped=false;
+      }
+    }
+  });
+
+  if(remaining<=0||players.some(p=>!p.alive))endGame();
+  updateUI();
+}
+
+function endGame(){
+  if(!running)return;
+  running=false;
+  clearInputs();
+
+  const alive=players.filter(p=>p.alive);
+  let text,color;
+
+  if(remaining<=0||alive.length===0){
+    text="DRAW!";
+    color="#ffffff";
+  }else if(mode===1){
+    text=alive[0]===players[0]?"WIN!":"LOSE";
+    color=alive[0]===players[0]?"#ffe66d":"#87cefa";
+  }else{
+    const winner=alive[0]===players[0]?0:1;
+    text=`${winner+1}플레이어 WIN!`;
+    color=players[winner].color;
+  }
+
+  $("resultText").textContent=text;
+  $("resultText").style.color=color;
+  $("resultText").classList.toggle("long",mode===2&&alive.length===1);
+  $("resultOverlay").classList.remove("show");
+  void $("resultOverlay").offsetWidth;
+  $("resultOverlay").classList.add("show");
+  $("status").textContent=text;
+}
+
+function updateUI(){
+  const m=Math.floor(remaining/60),s=Math.floor(remaining%60);
+  $("timer").textContent=
+    String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+
+  if(players.length<2)return;
+  players.forEach((p,i)=>{
+    const label=i===0?"👻 P1":mode===1?"🤖 AI":"👻 P2";
+    $(i===0?"p1info":"p2info").textContent=
+      `${label} 💧${p.maxBombs} 🔥${p.power} ⚡${p.speed.toFixed(1)}`;
+  });
+}
+
+/* 그래픽 */
+
+function rounded(x,y,w,h,r,color){
+  ctx.fillStyle=color;
+  ctx.beginPath();
+  ctx.roundRect(x,y,w,h,r);
+  ctx.fill();
+}
+
+function drawMap(){
+  for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
+    const px=x*CELL,py=y*CELL;
+    ctx.fillStyle=(x+y)%2===0?"#e5f6dc":"#dcf1d5";
+    ctx.fillRect(px,py,CELL,CELL);
+
+    if(map[y][x]===1){
+      rounded(px+3,py+3,44,44,12,"#b8b3e4");
+      rounded(px+7,py+6,36,13,7,"#d9d4f5");
+      rounded(px+10,py+25,30,13,6,"#a49ed5");
+    }
+
+    if(map[y][x]===2){
+      rounded(px+4,py+4,42,42,11,"#e8b88e");
+      rounded(px+8,py+8,34,34,8,"#f8d6b2");
+      ctx.fillStyle="#fff3d8";
+      ctx.font="25px Arial";
+      ctx.textAlign="center";
+      ctx.textBaseline="middle";
+      ctx.fillText("✿",px+25,py+25);
+    }
+  }
+}
+
+function drawItems(){
+  const symbols=["⚡","💧","🔥"];
+  const backgrounds=["#fff0a8","#cceeff","#ffd5b9"];
+
+  items.forEach(i=>{
+    const x=i.x*CELL+25,y=i.y*CELL+25;
+    ctx.save();
+    ctx.fillStyle=backgrounds[i.type];
+    ctx.beginPath();
+    ctx.arc(x,y,21,0,Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle="white";
+    ctx.lineWidth=3;
+    ctx.stroke();
+    ctx.font="bold 30px Arial";
+    ctx.textAlign="center";
+    ctx.textBaseline="middle";
+    ctx.fillText(symbols[i.type],x,y);
+    ctx.restore();
+  });
+}
+
+function drawBombs(){
+  bombs.forEach(b=>{
+    const x=b.x*CELL+25,y=b.y*CELL+25;
+    const pulse=1+Math.sin(time*8)*.06;
+
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(pulse,pulse);
+    ctx.fillStyle="#8bd4f6";
+    ctx.beginPath();
+    ctx.arc(0,0,19,0,Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle="white";
+    ctx.lineWidth=3;
+    ctx.stroke();
+    ctx.fillStyle="#ffffffbb";
+    ctx.beginPath();
+    ctx.ellipse(-7,-7,6,4,-.6,0,Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle="#ffe48a";
+    ctx.beginPath();
+    ctx.arc(0,-20,5,0,Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+function drawFlames(){
+  flames.forEach(f=>{
+    const x=f.x*CELL,y=f.y*CELL;
+    rounded(x+3,y+3,44,44,17,"#8bdfff");
+    rounded(x+10,y+10,30,30,13,"#d9f9ff");
+  });
+}
+
+function drawPlayers(){
+  players.forEach((p,i)=>{
+    if(!p.alive)return;
+    const x=p.x*CELL+25,y=p.y*CELL+25;
+
+    ghost(ctx,x,y,45,p.color,time);
+
+    if(p.trapped){
+      ctx.fillStyle="#a7e9ff66";
+      ctx.strokeStyle="white";
+      ctx.lineWidth=3;
+      ctx.beginPath();
+      ctx.arc(x,y,23,0,Math.PI*2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.fillStyle="#575778";
+    ctx.font="bold 11px Arial";
+    ctx.textAlign="center";
+    ctx.textBaseline="middle";
+    ctx.fillText(mode===1&&i===1?"AI":`P${i+1}`,x,y-24);
+  });
+}
+
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  drawMap();
+  drawItems();
+  drawBombs();
+  drawFlames();
+  drawPlayers();
+}
+
+function loop(timestamp){
+  if(!running)return;
+  const dt=Math.min((timestamp-lastTime)/1000,.05);
+  lastTime=timestamp;
+  time+=dt;
+  update(dt);
+  draw();
+  if(running)raf=requestAnimationFrame(loop);
+}
+
+/* PC 키보드 */
+
+const gameKeys=new Set([
+  "ArrowUp","ArrowDown","ArrowLeft","ArrowRight",
+  "KeyT","KeyG","KeyF","KeyH",
+  "Space","ShiftLeft","ShiftRight","Enter","NumpadEnter"
+]);
+
+window.addEventListener("keydown",e=>{
+  if(!running||!gameKeys.has(e.code))return;
+  e.preventDefault();
+  keys.add(e.code);
+  if(e.repeat)return;
+
+  if(mode===1&&e.code==="Space")placeBomb(players[0]);
+
+  if(mode===2){
+    if(e.code==="ShiftLeft")placeBomb(players[0]);
+    if(e.code==="ShiftRight"||
+       e.code==="Enter"||
+       e.code==="NumpadEnter")placeBomb(players[1]);
+  }
+});
+
+window.addEventListener("keyup",e=>keys.delete(e.code));
+window.addEventListener("blur",clearInputs);
+
+/* 모바일 터치 */
+
+document.querySelectorAll("[data-dir]").forEach(button=>{
+  const player=Number(button.dataset.player);
+  const dir=button.dataset.dir;
+
+  button.addEventListener("pointerdown",e=>{
+    if(!running)return;
+    e.preventDefault();
+    button.setPointerCapture(e.pointerId);
+    touchDirections[player].set(e.pointerId,dir);
+    button.classList.add("pressed");
+  });
+
+  function release(e){
+    touchDirections[player].delete(e.pointerId);
+    if(touchDirections[player].size===0||
+       ![...touchDirections[player].values()].includes(dir)){
+      button.classList.remove("pressed");
+    }
+  }
+
+  button.addEventListener("pointerup",release);
+  button.addEventListener("pointercancel",release);
+  button.addEventListener("lostpointercapture",release);
+});
+
+document.querySelectorAll("[data-bomb]").forEach(button=>{
+  button.addEventListener("pointerdown",e=>{
+    if(!running)return;
+    e.preventDefault();
+    const index=Number(button.dataset.bomb);
+    if(mode===1&&index!==0)return;
+    placeBomb(players[index]);
+  });
+});
+
+/* 버튼 이벤트 */
+
+$("single").addEventListener("click",()=>setMode(1));
+$("double").addEventListener("click",()=>setMode(2));
+$("start").addEventListener("click",startGame);
+$("restart").addEventListener("click",startGame);
+$("resultMenu").addEventListener("click",backToMenu);
+$("backMenu").addEventListener("click",backToMenu);
+
+/* 초기화 */
+
+setMode(1);
+makeMap();
+players=[
+  createPlayer(1,1,colors[0],"플레이어 1"),
+  createPlayer(13,11,colors[1],"컴퓨터 AI")
+];
+updateUI();
+draw();
+
+})();
+</script>
+
+</body>
+</html>
